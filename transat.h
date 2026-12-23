@@ -49,7 +49,7 @@ static inline exrow_t add(row_t row, exrow_t exrow) { return exrow | (((exrow_t)
 #define n_open(rowcol) (N - bitcount32((rowcol)))
 
 /* given bd.rows[row] or bd.cols[col] with a forced move, find it */
-#define forced(rowcol) (which_bit(~(rowcol)))
+#define forced(rowcol) (which_bit(~(rowcol) & full_row))
 
 #define peaceful(a, b) \
   ((a.row == b.row and a.col == b.col) or \

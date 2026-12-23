@@ -61,7 +61,6 @@ $ gcc --coverage -DN=11 -o transat transat.c && ./transat && gcov transat.c -m
 
 #### TODO:
 
-- Fix propagation regression (and thus performance regression)
 - Add full symmetry breaking (~8x)
 - New heuristics
 

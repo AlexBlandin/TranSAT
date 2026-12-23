@@ -108,17 +108,31 @@ static inline void prop_amo(Slot s) {
 
 /* for the current board, ALO propagate */
 static inline void prop_alo() {
-  static Slot queue[4] = {};
-  s8 have_placed = -1; /* indices 0 to 3 in the queue or -1 (empty queue) */
+  Slot queue[2 * N];    /* each row and each column can force one move */
+  s8 have_placed = -1;  /* index of the last forced move in the queue or -1 (empty queue) */
+  u8 rows_left = 0, cols_left = 0; /* how many rows/cols still have an open space */
 
   /* ALO propagate over rows/cols */
   for (u8 rowcol = 0; not falsified() and rowcol < N; rowcol++) {
-    if (space_left(bd.rows[rowcol]) and n_open(bd.rows[rowcol]) == 1) {
-      queue[++have_placed] = slot(rowcol, forced(bd.rows[rowcol]));
+    if (space_left(bd.rows[rowcol])) {
+      rows_left++;
+      if (n_open(bd.rows[rowcol]) == 1) {
+        queue[++have_placed] = slot(rowcol, forced(bd.rows[rowcol]));
+      }
     }
-    if (space_left(bd.cols[rowcol]) and n_open(bd.cols[rowcol]) == 1) {
-      queue[++have_placed] = slot(forced(bd.cols[rowcol]), rowcol);
+    if (space_left(bd.cols[rowcol])) {
+      cols_left++;
+      if (n_open(bd.cols[rowcol]) == 1) {
+        u8 row = forced(bd.cols[rowcol]);
+        if (n_open(bd.rows[row]) != 1) { /* otherwise the row forces the same space, so it is queued there */
+          queue[++have_placed] = slot(row, rowcol);
+        }
+      }
     }
+  }
+
+  if (rows_left < bd.queens_left or cols_left < bd.queens_left) {
+    bd.falsified = true; /* a row or column has neither a Queen nor an open space */
   }
 
   if (not falsified()) {
@@ -132,21 +146,20 @@ static inline void prop_alo() {
       }
     }
   }
-  
-  if (bd.queens_left == 0 and not bd.falsified and bd.open) nq++;
+
+  if (bd.queens_left == 0 and not bd.falsified) nq++;
 }
 
 static inline void prop_closure() {
   u32 prev_open; /* we can tell if propagation has occured as the number of open slots will have decreased */
   /* AMO propagate */
   prop_amo(sl);
-  // prop_alo();
 
-  // do {
-  //   prev_open = bd.open;
-  //   /* ALO propagate */
-  //   prop_alo();
-  // } while(not falsified() and bd.open != prev_open); /* until falsified or it stops propagating */
+  do {
+    prev_open = bd.open;
+    /* ALO propagate */
+    prop_alo();
+  } while (not falsified() and bd.open != prev_open); /* until falsified or it stops propagating */
 }
 
 /* the TranSAT N-Queens solver */
@@ -194,6 +207,6 @@ int main() {
   if (nq == solutions[N]) /* addressed by N as N=0 is included */
     printf(N > 9 ? "%d | " : " %d | ", N);
   else
-    printf("Q(%d) gave %lu, should be %lu%n", N, nq, solutions[N]);
+    printf("Q(%d) gave %lu, should be %lu\n", N, nq, solutions[N]);
   return nq != solutions[N];
 }
