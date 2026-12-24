@@ -150,16 +150,19 @@ static inline void prop_alo() {
   if (bd.queens_left == 0 and not bd.falsified) nq++;
 }
 
-static inline void prop_closure() {
+/* for the current board, ALO propagate until falsified or it stops propagating */
+static inline void prop_alo_closure() {
   u32 prev_open; /* we can tell if propagation has occured as the number of open slots will have decreased */
-  /* AMO propagate */
-  prop_amo(sl);
-
   do {
     prev_open = bd.open;
-    /* ALO propagate */
     prop_alo();
-  } while (not falsified() and bd.open != prev_open); /* until falsified or it stops propagating */
+  } while (not falsified() and bd.open != prev_open);
+}
+
+/* for the current slot, AMO propagate then ALO propagate */
+static inline void prop_closure() {
+  prop_amo(sl);
+  prop_alo_closure();
 }
 
 /* the TranSAT N-Queens solver */
@@ -174,12 +177,11 @@ static inline void transat() {
 
       /* forbid a space */
       occupy(sl);
-      // prop_alo();
+      stack[board + 1] = bd; /* clone the board before propagating, as these forced moves only follow without a queen here */
+      prop_alo_closure();
 
-      /* place a queen on a new board */
-      board++;                         /* move along the stack */
-      stack[board] = stack[board - 1]; /* clone the board */
-      // copy(sizeof(Board), stack[board-1], stack[board]);
+      /* place a queen on the new board */
+      board++; /* move along the stack */
       bd.queens_left--;
 
       prop_closure();
